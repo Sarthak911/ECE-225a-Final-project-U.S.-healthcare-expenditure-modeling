@@ -2,23 +2,32 @@
 \IEEEoverridecommandlockouts
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
 \usepackage{graphicx}
 \usepackage{textcomp}
 \usepackage{xcolor}
 \usepackage{booktabs}
 \usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
 \renewcommand{\topfraction}{0.95}
 \renewcommand{\dbltopfraction}{0.95}
 \renewcommand{\textfraction}{0.05}
 \renewcommand{\floatpagefraction}{0.85}
 \renewcommand{\dblfloatpagefraction}{0.85}
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{0pt}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 
 % Shows a red box instead of failing if a figure file has not been uploaded.
 \newcommand{\figorbox}[2]{\IfFileExists{#1}{\includegraphics[width=#2]{#1}}{\fbox{\parbox{#2}{\centering\vspace{1em}\textcolor{red}{Missing figure: \texttt{\detokenize{#1}}}\vspace{1em}}}}}
 
 \begin{document}
 
-\title{Tail-Risk Modeling of U.S. Healthcare Expenditures: Access Barriers, Extreme Costs, and the Reliability of Standard Inference}
+\title{Tail-Risk Modeling of U.S. Healthcare Expenditures: Quantifying the Interaction Between Access Barriers and Extreme Cost Distributions Across Population Subgroups}
 
 \author{\IEEEauthorblockN{Giulio Vitti}
 \IEEEauthorblockA{\textit{UC San Diego} \\
@@ -36,20 +45,27 @@ ssantra@ucsd.edu}
 \maketitle
 
 \begin{abstract}
-U.S. healthcare spending is extremely right-skewed: in the 2020--2024 Medical Expenditure Panel Survey (MEPS), the top 5\% of the weighted population accounts for 50.5\% of spending. Using $113{,}072$ pooled MEPS person-years ($96{,}777$ with positive spending), with the Kaggle medical-cost data as a light-tailed prototype, we study how spending differs by insurance and income, and whether textbook inference tools are reliable on such data. Hill and Generalized Pareto (GPD) estimates put the tail index at about 2.0--2.4, which implies finite but very large variance. In simulations, nominal 95\% $t$-intervals for mean spending cover only 80\% of the time at $n = 30$ (74\% for the uninsured), almost always by falling below the true mean, and they remain below nominal at $n = 3{,}000$. Adjusting for demographics, income, and health, uninsured spenders' conditional spending quantiles are 59--70\% lower than those of the privately insured across the whole distribution. In a spending-tier Markov chain built from 47{,}537 linked transitions, 45\% of top-decile spenders stay there the following year. All results are associational.
+U.S. healthcare spending is highly right-skewed, with a small fraction of individuals accounting for a large share of the total cost. In the 2020--2024 Medical Expenditure Panel Survey (MEPS), the top 5\% of the weighted population are responsible for 50.5\% of spending. This challenges the normality-based tools commonly used to analyze cost data. Using pooled MEPS person-year records ($N = 113{,}072$; $96{,}777$ with positive spending), with the public Kaggle medical-cost dataset as a light-tailed prototype, we study how spending differs by insurance coverage, income, age, and sex, and how reliable standard inference is on such data. The lognormal is the best of four maximum-likelihood fits (normal, lognormal, gamma, Lomax), and Hill and GPD estimates put the tail index at about 2.0–2.4, mostly above 2. This indicates finite but very large variance. Of 20 subgroup mean comparisons, 16 remain significant under both Bonferroni and Benjamini--Hochberg corrections, though most effect sizes are small. In coverage simulations, 95\% $t$-intervals for mean spending cover only 80\% of the time at $n=30$ (74\% for the uninsured) and remain below nominal at $n = 3{,}000$. Almost all misses fall below the true mean. A lognormal-based interval does well at small $n$ but collapses at large $n$ because of model bias. Adjusting for demographics, income, and self-rated health, uninsured spenders' conditional spending quantiles are 59--70\% lower than those of the privately insured across the distribution. In a spending-tier Markov chain built from 47{,}537 linked year-to-year transitions, 45\% of top-decile spenders remain there the following year, and transitions differ significantly by insurance. Results are associational and limited by self-reported survey data in a short panel window; we do not claim causal effects of access barriers.
 \end{abstract}
 
+\begin{IEEEkeywords}
+Extreme value theory, generalized Pareto distribution, heavy-tailed distributions, healthcare expenditures, Markov chains, quantile regression, concentration bounds.
+\end{IEEEkeywords}
+
+% ==============================================================================
+% SECTION I: INTRODUCTION
+% ==============================================================================
 \section{Introduction}
-A few catastrophic cases dominate U.S. healthcare spending \cite{b14}. Wald intervals and $t$-tests require finite variance (tail index $\alpha > 2$), and their accuracy in finite samples depends on higher moments. When $\alpha$ is near 2, the Central Limit Theorem converges slowly and sample variances are unstable. We therefore ask two questions. Substantively, how are insurance and income associated with the entry hurdle to care, with upper-tail spending, and with year-to-year mobility across spending tiers? Methodologically, do the inference tools of an introductory graduate course behave as advertised on data like this? We combine extreme value theory, a two-part model, quantile regression, a coverage simulation, and a panel Markov chain. We prototyped the pipeline on the Kaggle medical-cost dataset \cite{b6,b7}, which turns out to have a bounded, light tail and so serves as a useful contrast.
+Healthcare expenditure distributions in the United States exhibit extreme positive skewness, where catastrophic medical events in the upper tail dominate aggregate spending \cite{b14}. Wald intervals and $t$-tests require finite variance (tail index $\alpha > 2$), and their accuracy in finite samples depends on higher moments. When $\alpha$ is near 2, the Central Limit Theorem converges slowly and sample variances are unstable. Therefore, we  ask two questions. How are insurance and income associated with the entry hurdle to care, with upper-tail spending, and with year-to-year mobility across spending tiers? And methodologically, do the  fundamental inference tools behave as expected on data like this? We combine extreme value theory, a two-part model, quantile regression, a coverage simulation, and a panel Markov chain to quantify how institutional access barriers—measured by insurance coverage tier and household poverty status— are associated with the entry hurdle to care and the severity of upper-tail expenditure shocks, alongside multi-year expenditure mobility across spending tiers. We prototyped the pipeline on the Kaggle medical-cost dataset \cite{b6,b7}, which turns out to have a bounded, light tail and so serves as a useful contrast.
 
 \section{Data and Methods}
-\textit{Data.} We pool the MEPS Household Component Full-Year Consolidated files for 2020--2024 (HC-224, -233, -243, -251, -256) \cite{b1}. We rename the year-suffixed variables (e.g., \texttt{TOTEXP20}), keep person-years with weight \texttt{PERWT} $> 0$ ($N = 113{,}072$), and treat negative reserve codes as missing. \texttt{TOTEXP} is total payments for care received during the year (nominal dollars). Covariates are insurance (\texttt{INSCOV}: private, public only, uninsured), income relative to the poverty line (\texttt{POVCAT}, 5 levels), age, sex, and self-rated health. The 2020--2024 public files contain no urban/rural identifier. Population descriptives use the weight \texttt{PERWT}/5. All inferential analyses are \emph{unweighted} and describe the pooled sample. Persons are linked across consecutive years by \texttt{DUPERSID}; MEPS panels last two years, extended to four for panels 23 and 24. The Kaggle file has $1{,}338$ individuals with charges capped near \$64{,}000. It is generally described as simulated, so we use it only as a contrast (Fig.~\ref{fig:kaggle} shows one prototype finding).
+\textit{Data.} We pool the MEPS Household Component Full-Year Consolidated files for 2020--2024 (HC-224, -233, -243, -251, -256) \cite{b1}. We rename the year-suffixed variables (e.g., \texttt{TOTEXP20}), keep person-years with weight \texttt{PERWT} $> 0$ ($N = 113{,}072$), and treat negative reserve codes as missing. \texttt{TOTEXP} is total payments for care received during the year (nominal dollars). Covariates are insurance (\texttt{INSCOV}: private, public only, uninsured), income relative to the poverty line (\texttt{POVCAT}, 5 levels), age, sex, and self-rated health. The 2020--2024 public files contain no urban/rural identifier. Population descriptives use the weight \texttt{PERWT}/5. All inferential analyses are \emph{unweighted} and describe the pooled sample. Individuals are linked across consecutive years by \texttt{DUPERSID}; MEPS panels last two years, extended to four for panels 23 and 24. The Kaggle file has $1{,}338$ individuals with charges capped near \$64{,}000. It is generally described as simulated, so we use it only as a contrast (Fig.~\ref{fig:kaggle} shows one prototype finding).
 
 \textit{Distribution and subgroup tests.} We fit normal, lognormal, gamma, and Lomax models by maximum likelihood and compare them by AIC and Kolmogorov--Smirnov (KS) distance. Concentration is measured with a weighted Lorenz curve and the Gini coefficient. We compare mean spending across 20 pairs of insurance, income, sex, and age-band levels with Welch $t$-tests \cite{b8}, report Hedges' $g$ \cite{b10}, and compare Bonferroni with Benjamini--Hochberg corrections \cite{b9}.
 
 \textit{Tails.} The Hill estimator $\hat{\alpha}(k) = \big(\frac{1}{k}\sum_{i=1}^{k}\ln\frac{X_{(i)}}{X_{(k+1)}}\big)^{-1}$ \cite{b2} has asymptotic standard error $\hat{\alpha}/\sqrt{k}$. For each subgroup, we fit a GPD, $G(y) = 1-(1+\xi y/\sigma)^{-1/\xi}$, to exceedances over the subgroup's 90th percentile \cite{b3}, with bootstrap confidence intervals for $\xi$ \cite{b18}. Variance is infinite if $\xi \ge 0.5$ ($\alpha = 1/\xi \le 2$). Chernoff and Hoeffding bounds need a finite moment generating function, which fails for any power-law tail ($\mathbb{E}[e^{tX}] = \infty$ for all $t>0$) \cite{b16}. We therefore compare the empirical tail with the bounds that do apply: Markov ($\mu/x$) and Cantelli ($\sigma^2/(\sigma^2+(x-\mu)^2)$).
 
-\textit{Coverage simulation.} Treating each insurance group's positive spending as a pseudo-population with known mean $\mu$, we draw 1{,}000 samples of size $n \in \{30,\dots,3000\}$. For each sample we compute a $t$-interval, a bootstrap percentile interval \cite{b11}, and a lognormal (Cox) interval \cite{b12}, then record coverage and whether each miss falls below or above $\mu$. Resampling cannot exceed the observed maximum, so these coverages are optimistic.
+\textit{Coverage simulation.} Treating each insurance group's positive spending as a population with known mean $\mu$, we draw 1{,}000 samples of size $n \in \{30,\dots,3000\}$. For each sample we compute a $t$-interval, a bootstrap percentile interval \cite{b11}, and a lognormal (Cox) interval \cite{b12}, then record coverage and whether each miss falls below or above $\mu$. Resampling cannot exceed the observed maximum, so these coverages are optimistic.
 
 \textit{Models.} The two-part model \cite{b5} combines a logit for $\Pr(Y>0)$ with a Gamma GLM (log link) for $\mathbb{E}[Y\mid Y>0]$, with standard errors clustered by person. Quantile regressions \cite{b4} at $\tau \in \{0.5,\dots,0.99\}$ use $\ln Y$; because quantiles are equivariant under monotone transforms, $100(e^\beta - 1)$ is a percentage gap \cite{b15}. Controls are income, age, age$^2$, sex, and self-rated health.
 
@@ -57,7 +73,12 @@ A few catastrophic cases dominate U.S. healthcare spending \cite{b14}. Wald inte
 
 \section{Results}
 \textit{Distribution.} Spending is highly concentrated. The top 1\%, 5\%, and 10\% account for 22.5\%, 50.5\%, and 66.5\% of spending (weighted Gini $0.79$), and 14.6\% of people spend nothing. The weighted mean is \$7{,}168, against a median of \$1{,}430. Among spenders, the lognormal fits best (KS $0.014$), followed by the Lomax ($0.031$) and the gamma ($0.106$); the normal is far worse ($0.364$). The prototype is different: its top 10\% hold only 32\% of charges, and its GPD shape is negative ($\hat{\xi} = -0.41$, CI $[-0.49,-0.36]$), indicating a bounded tail.
-
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.6\columnwidth]{figures/lorenz_curve.pdf}\vspace{-2mm}
+\caption{Survey-weighted Lorenz curve of annual healthcare spending (MEPS 2020--2024, all persons including zero spenders). The top 5\% account for 50.5\% of spending; Gini $= 0.79$.}
+\label{fig:lorenz}
+\end{figure}
 \textit{Tail index.} The log-log CCDF bends downward rather than becoming linear, and beyond about \$50{,}000 it falls below the lognormal fit (Fig.~\ref{fig:tail}). Hill estimates drift from about 2.4 ($k \approx 250$--$400$) to 2.0 ($k = 2{,}000$) without a plateau. Their 95\% intervals exclude 2 for $250 \le k \le 1{,}000$ (e.g., $k = 500$: $2.31$, $[2.11, 2.52]$). Variance is therefore finite but very large, and the fourth moment likely does not exist. The GPD fits (Table~\ref{tab:gpd}) agree: no subgroup's estimate reaches $\xi = 0.5$. Only two contrasts have non-overlapping intervals. High-income households have heavier tails than poor households ($0.43$ vs.\ $0.30$), and the privately insured have heavier tails than the publicly insured ($0.43$ vs.\ $0.33$). The uninsured point estimate ($0.49$) rests on 370 exceedances and cannot be distinguished from the privately insured. The valid bounds are loose: at \$100{,}000, Markov and Cantelli give 0.092 and 0.078, compared with an empirical 0.010. A normal distribution with the same mean and variance gives $2.9\times10^{-4}$, understating the tail 35-fold; at \$250{,}000 the understatement is about $10^{16}$.
 
 \begin{figure*}[t]
@@ -101,7 +122,6 @@ High income         & 21,333 & 3,873 & 0.433 [0.40, 0.47] & 19,764 & 2.31 \\
 \textit{Reliability of inference.} At $n = 30$, the nominal 95\% $t$-interval covers only 80.3\% of the time overall and 74.0\% for the uninsured (Fig.~\ref{fig:coverage}). About 99\% of misses fall \emph{below} $\mu$: small samples usually miss the rare expensive patients and so understate both the mean and its standard error. Coverage is still 93.3\% at $n = 3{,}000$. The bootstrap performs no better. The lognormal (Cox) interval is accurate at $n \le 100$ but collapses as $n$ grows (4.7\% at $n = 3{,}000$, missing \emph{above} $\mu$), because the lognormal overstates the far tail and its bias dominates once the interval narrows. On the light-tailed prototype, by contrast, $t$-intervals already cover 94\% at $n = 30$. Of the 20 MEPS Welch tests, 16 survive both Bonferroni and Benjamini--Hochberg corrections, yet most effects are small ($|g| < 0.1$ for every income and sex contrast). The largest are by age (65+ vs.\ 0--17: \$11{,}858, $g = 0.48$) and insurance (uninsured vs.\ private: $-$\$6{,}453, $g = -0.29$). With samples this large, effect sizes, not $p$-values, carry the information.
 
 \textit{Insurance.} In the two-part model (Table~\ref{tab:two_part}), being uninsured is associated with lower log-odds of any use ($-1.98$, SE $0.03$) and lower spending among users ($-1.01$ log points, SE $0.06$). Public-only and private coverage do not differ. Assigning everyone uninsured status lowers predicted participation from 88.3\% to 54.6\% and predicted mean spending from \$8{,}245 to \$2{,}030. The quantile regressions (Table~\ref{tab:qr}, Fig.~\ref{fig:qr}) show that the uninsured gap is roughly constant in relative terms, at 70\% lower at the median and 59\% lower at $\tau = 0.99$. A dollar-scale fit shows the gap growing from about \$1{,}600 to \$33{,}000, but that growth reflects the scale of the upper tail, not a widening disparity.
-
 \begin{table}[t]
 \centering
 \caption{Two-Part Hurdle Model: Participation (Logit) and Severity (GLM Gamma, Log Link); SEs Clustered by Person}
@@ -169,13 +189,31 @@ $\tau$ & \% gap & 95\% CI (\%) \\
 \label{fig:kaggle}
 \end{figure}
 
-\textit{Mobility.} The panel yields 47{,}537 one-year transitions from 42{,}394 persons. Of top-decile spenders, 45.3\% (CI $[43.7, 46.8]$) stay in the top decile the next year, 43.3\% move to the middle tier, and 1.3\% have no spending. Transitions differ by insurance ($\chi^2 = 1{,}077$, df $= 24$, $p < 10^{-200}$). Top-tier persistence is 0.53 for the publicly insured, 0.39 for the privately insured, and 0.29 for the uninsured (CI $[0.16, 0.44]$, from only 41 transitions). For those starting below the top tier, the simulated probability of reaching it within five years is 26.3\% (public), 22.9\% (private), and 5.7\% (uninsured, CI $[4.2, 7.3]$). Fig.~\ref{fig:markov} shows the full curves. These five-year figures extrapolate a time-homogeneous one-year chain and are illustrative.
+
+\begin{table}[t]
+\centering
+\caption{Top-Tier Persistence and Simulated 5-Year Risk by Insurance (Bootstrap 95\% CIs over Persons)}
+\label{tab:markov}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrcc}
+\toprule
+Insurance & Transitions & $\hat{p}_{33}$ [95\% CI] & $P(\text{reach } S_3 \le 5\text{ yrs})$ [95\% CI] \\
+\midrule
+Any Private & 27,308 & 0.387 [0.366, 0.406] & 0.229 [0.219, 0.240] \\
+Public Only & 16,792 & 0.532 [0.508, 0.556] & 0.263 [0.249, 0.278] \\
+Uninsured   & 3,437  & 0.293 [0.159, 0.443] & 0.057 [0.042, 0.073] \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\textit{Mobility.} The panel yields 47{,}537 one-year transitions from 42{,}394 persons. Of the top-10\% spenders, 45.3\% (CI $[43.7, 46.8]$) stay in there the next year, 43.3\% move to the middle tier, and 1.3\% have no spending. Transitions differ by insurance ($\chi^2 = 1{,}077$, df $= 24$, $p < 10^{-200}$). Top-tier persistence (Table~\ref{tab:markov}) is 0.53 for the publicly insured, 0.39 for the privately insured, and 0.29 for the uninsured (CI $[0.16, 0.44]$, from only 41 transitions). For those starting below the top tier, the simulated probability of reaching it within five years is 26.3\% (public), 22.9\% (private), and 5.7\% (uninsured, CI $[4.2, 7.3]$). Fig.~\ref{fig:markov} shows the full curves. These five-year figures extrapolate a time-homogeneous one-year chain and are illustrative.
 
 \section{Discussion and Conclusion}
-The uninsured have lower participation, spending among users that is about 60--70\% lower throughout the distribution, and a far smaller chance of reaching the top spending tier. Because \texttt{TOTEXP} records payments, these gaps combine less care with care that is delivered but unpaid, and the data cannot separate the two. Methodologically, a tail index near 2 places healthcare spending in a regime where the CLT holds but converges slowly, exponential bounds do not exist, and nominal 95\% intervals cannot be trusted at subgroup-sized samples. Such intervals fail almost always on the low side, while a lognormal fix trades variance for bias. The same tools behave well on light-tailed data, so reliability depends on tail heaviness and not only on sample size. In practice, analysts should report quantiles alongside means, check interval coverage by simulation, and give tail estimates with their uncertainty. The main limitations are unweighted inference that ignores MEPS's design, nominal dollars, overlapping panels, the inclusion of COVID-affected 2020, the lack of geographic access measures, a short panel window, and associational rather than causal identification.
+The uninsured have lower participation, spending among users that is about 60--70\% lower throughout the distribution, and a far smaller chance of reaching the top spending tier. Since \texttt{TOTEXP} records payments, these gaps combine less care with care that is delivered but unpaid, and the data cannot separate the two.  A tail index near 2 places healthcare spending in a regime where the CLT holds but converges slowly, exponential bounds do not exist, and nominal 95\% intervals cannot be trusted at subgroup-sized samples. Such intervals fail almost always on the low side, while a lognormal fix trades variance for bias. The same tools behave quite well on light-tailed data, therefore,  reliability depends on tail heaviness and not just sample size. In practice, analysts should report quantiles alongside means, check interval coverage by simulation, and give tail estimates with their uncertainty. The main limitations are unweighted inference that ignores MEPS's design, nominal dollars, overlapping panels, the inclusion of COVID-affected 2020, the lack of geographic access measures, a short panel window, and associational rather than causal identification.
 
 \section*{Acknowledgment}
-We used an AI assistant (Claude) for brainstorming the design and for reviewing and revising code; all analysis choices and interpretations were checked by the authors. Code: \texttt{meps\_full\_pipeline.ipynb}.
+We used an AI assistant for brainstorming some of the possible design choices and revising code; all analysis and interpretations were performed by the authors. \textbf{Code:} \url{https://github.com/Sarthak911/ECE-225a-Final-project-U.S.-healthcare-expenditure-modeling}
 
 \FloatBarrier
 \footnotesize
